@@ -63,7 +63,7 @@ If none is found, the plugin stays idle and shows a one-time guidance notice.
 
 ### Windows Sandbox Permissions
 
-- When using DSH's `windows-acl` write-restriction sandbox with a custom default workspace directory on Windows, make sure your account has inheritable Full Control (or ownership / `WRITE_DAC`) on the parent folder so DSH can grant sandbox write access to newly created session directories.
+- On Windows, each newly created session folder automatically receives an inheritable Full Control ACE for the current user (no elevation required, parent directory ACLs untouched) before `work/` and `outputs/` are created—ensuring DSH's `windows-acl` write-restriction sandbox works out of the box even on non-system drives (`D:`, `E:`, etc.).
 
 </details>
 

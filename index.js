@@ -13,10 +13,14 @@
  *   workspace-root/change 事件；随后的 ensure()、cd、相对路径解析、侧边栏文件树与系统提示词全部交由 DSH 原生处理。
  * - 默认即零文件：仅当用户修改为非默认设置时才写入 ~/.dsh/storages/codex-default-workspace.json；恢复默认或执行清理命令时自动删除该文件。
  */
+import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
+import { promisify } from 'node:util'
+
+const execFileAsync = promisify(execFile)
 
 export const inject = ['workingDirectory', 'agents', 'systemPrompt', 'storageDomain', 'workspaceRegistry']
 
@@ -72,6 +76,33 @@ export async function apply(ctx, config = {}) {
   const managed = new Set() // 归属本插件管理的会话（用于 work/outputs 约定）
   const stopped = new Set() // 用户主动清理后本生命周期不再接管的会话
   const warned = new Set() // 已提示过建目录失败的会话
+  let cachedWinSid // Windows 当前登录用户的 SID（仅查询一次）
+
+  // Windows 非系统盘目录通常只有继承来的 Authenticated Users(M)：既缺少 WRITE_OWNER（会导致 DSH windows-acl 沙箱授权报 Win32 5），
+  // 也会因沙箱 WRITE_RESTRICTED 令牌移除 Authenticated Users 而在 work/、outputs/ 报 Access denied。
+  // 这里仅在刚新建的会话目录上为当前用户授予可继承完全控制（无需管理员权限，不改动父目录 ACL）。
+  const getWinUserSid = async () => {
+    if (cachedWinSid !== undefined) return cachedWinSid
+    try {
+      const { stdout } = await execFileAsync('whoami', ['/user', '/fo', 'csv', '/nh'], { windowsHide: true })
+      const m = stdout.trim().match(/"[^"]+","(S-1-[\d-]+)"/)
+      cachedWinSid = m ? m[1] : null
+    } catch {
+      cachedWinSid = null
+    }
+    return cachedWinSid
+  }
+
+  const ensureWinSessionAcl = async dir => {
+    if (process.platform !== 'win32') return
+    const sid = await getWinUserSid()
+    if (sid === null) return
+    try {
+      await execFileAsync('icacls', [dir, '/grant', `*${sid}:(OI)(CI)F`, '/q'], { windowsHide: true })
+    } catch (error) {
+      ctx.logger.warn(`codex-default-workspace: 为会话目录 ${dir} 配置 Windows 继承权限失败：${String(error?.message ?? error)}`)
+    }
+  }
 
   ctx.effect(() => () => {
     fresh.clear()
@@ -146,6 +177,7 @@ export async function apply(ctx, config = {}) {
 
     try {
       await mkdir(dir, { recursive: true })
+      await ensureWinSessionAcl(dir)
       if (state.workOutputs) {
         await Promise.all([
           mkdir(join(dir, 'work'), { recursive: true }),
