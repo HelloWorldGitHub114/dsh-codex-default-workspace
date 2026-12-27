@@ -111,6 +111,9 @@ export async function apply(ctx, config = {}) {
     warned.clear()
   })
 
+  // 读取工作区默认环境的主目录（DSH 0.4.0+ 工作区通过 environments.mainDirectory 读取目录）
+  const workspacePath = w => (w === undefined ? undefined : ctx.workspaceRegistry.environments.mainDirectory(w.defaultEnvironmentId))
+
   // 按“插件配置 → 原生默认 → 名称推测”的顺序确定默认工作区
   const resolveDefault = () => {
     const registry = ctx.workspaceRegistry
@@ -121,16 +124,19 @@ export async function apply(ctx, config = {}) {
     const nativeId = ctx.storageDomain.get('workspace')?.global.get()?.defaultWorkspaceId
     const native = nativeId === undefined ? undefined : registry.get(nativeId)
     if (native !== undefined) return { source: 'native', workspace: native }
-    const guess = registry.list().find(w => GUESS_TITLES.includes(w.title.trim().toLowerCase()) || basename(w.path).toLowerCase() === 'default-workspace')
+    const guess = registry.list().find(w => {
+      const dir = workspacePath(w)
+      return GUESS_TITLES.includes(w.title.trim().toLowerCase()) || (dir !== undefined && basename(dir).toLowerCase() === 'default-workspace')
+    })
     if (guess !== undefined) return { source: 'guess', workspace: guess }
     return { source: 'none', workspace: undefined }
   }
-  const defaultRoot = () => resolveDefault().workspace?.path
+  const defaultRoot = () => workspacePath(resolveDefault().workspace)
 
   {
     const { source, workspace } = resolveDefault()
     if (workspace === undefined) ctx.logger.warn('codex-default-workspace: 未找到默认工作区，插件暂不接管会话；可在侧边栏工作区右键菜单中选择“设为默认工作区”。')
-    else ctx.logger.info(`codex-default-workspace: 默认工作区 ${workspace.title} (${workspace.path})，来源 ${source}`)
+    else ctx.logger.info(`codex-default-workspace: 默认工作区 ${workspace.title} (${workspacePath(workspace)})，来源 ${source}`)
   }
 
   const consider = agent => {
@@ -253,11 +259,11 @@ export async function apply(ctx, config = {}) {
       source,
       workspaceId: workspace?.id ?? null,
       title: workspace?.title ?? null,
-      path: workspace?.path ?? null,
+      path: workspacePath(workspace) ?? null,
       configuredWorkspaceId: state.workspaceId,
       configuredMissing: state.workspaceId !== '' && ctx.workspaceRegistry.get(state.workspaceId) === undefined,
       workOutputs: state.workOutputs,
-      workspaces: ctx.workspaceRegistry.list().map(w => ({ id: w.id, title: w.title, path: w.path })),
+      workspaces: ctx.workspaceRegistry.list().map(w => ({ id: w.id, title: w.title, path: workspacePath(w) })),
       hasSettingsFile: existsSync(SETTINGS_PATH),
       canSet: true,
     }

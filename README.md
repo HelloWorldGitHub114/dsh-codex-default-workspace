@@ -14,7 +14,7 @@
 [![npm downloads](https://img.shields.io/npm/dt/dsh-codex-default-workspace?style=flat-square&color=18181b&labelColor=27272a)](https://www.npmjs.com/package/dsh-codex-default-workspace)
 [![License: MIT](https://img.shields.io/badge/License-MIT-18181b?style=flat-square&labelColor=27272a)](LICENSE)
 [![Node.js >=20](https://img.shields.io/badge/Node.js-%3E%3D20-18181b?style=flat-square&labelColor=27272a)](https://nodejs.org/)
-[![DSH 0.2.2-rc.3 ~ 0.3.x](https://img.shields.io/badge/DSH-0.2.2--rc.3%20~%200.3.x-18181b?style=flat-square&labelColor=27272a)](https://github.com/deepseek-ai/deepseek-harness)
+[![DSH >=0.4.0](https://img.shields.io/badge/DSH-%3E%3D0.4.0-18181b?style=flat-square&labelColor=27272a)](https://github.com/deepseek-ai/deepseek-harness)
 
 </div>
 
@@ -57,7 +57,7 @@
 
 ### 原生事件机制
 
-- 要求 DeepSeek Harness `>=0.2.2-rc.3 <0.4.0-0`（旧版宿主请使用 `1.0.0`）。
+- 宿主版本要求：`v2.x` 要求 DeepSeek Harness `>=0.4.0-alpha.1`（`0.2.2-rc.3` ~ `0.3.x` 请安装 `1.1.1`，更早版本请安装 `1.0.0`）。
 - 在 `working-directory/access` 钩子中仅为默认工作区的新主会话建目录，并追加一条原生 `workspace-root/change` 事件，随后直接交给 DSH 原生 `WorkingDirectoryService` 处理；若写入后宿主工作目录未实际切换，会自动跳过本次目录约定注入并记录告警日志。
 - 停用或卸载插件后，新建会话自动恢复直接使用默认工作区根目录，历史会话仍保留各自的独立子目录与全部文件。
 

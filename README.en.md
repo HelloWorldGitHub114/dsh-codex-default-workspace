@@ -14,7 +14,7 @@
 [![npm downloads](https://img.shields.io/npm/dt/dsh-codex-default-workspace?style=flat-square&color=18181b&labelColor=27272a)](https://www.npmjs.com/package/dsh-codex-default-workspace)
 [![License: MIT](https://img.shields.io/badge/License-MIT-18181b?style=flat-square&labelColor=27272a)](LICENSE)
 [![Node.js >=20](https://img.shields.io/badge/Node.js-%3E%3D20-18181b?style=flat-square&labelColor=27272a)](https://nodejs.org/)
-[![DSH 0.2.2-rc.3 ~ 0.3.x](https://img.shields.io/badge/DSH-0.2.2--rc.3%20~%200.3.x-18181b?style=flat-square&labelColor=27272a)](https://github.com/deepseek-ai/deepseek-harness)
+[![DSH >=0.4.0](https://img.shields.io/badge/DSH-%3E%3D0.4.0-18181b?style=flat-square&labelColor=27272a)](https://github.com/deepseek-ai/deepseek-harness)
 
 </div>
 
@@ -57,7 +57,7 @@ If none is found, the plugin stays idle and shows a one-time guidance notice.
 
 ### Native Event Design
 
-- Requires DeepSeek Harness `>=0.2.2-rc.3 <0.4.0-0` (for older hosts, use `1.0.0`).
+- Host requirement: `v2.x` requires DeepSeek Harness `>=0.4.0-alpha.1` (for `0.2.2-rc.3`–`0.3.x`, install `1.1.1`; for earlier releases, install `1.0.0`).
 - Hooks `working-directory/access` for brand-new parent sessions in the default workspace, creates the session folder on disk, and appends a native `workspace-root/change` event before delegating to DSH's built-in `WorkingDirectoryService`. If the host working directory does not move after appending the event, the plugin skips injecting the `work/outputs` hint and logs a warning.
 - After disabling or uninstalling, new sessions use the default workspace root directly while existing sessions retain their folders and files.
 
