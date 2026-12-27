@@ -1,6 +1,6 @@
 {
   "name": "dsh-codex-default-workspace",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "仿照 Codex 无项目会话：默认工作区中的新会话自动进入按日期分组的独立文件夹（YYYY-MM-DD/会话ID），实现文件与目录隔离。 · Codex-style project-free sessions for DSH: automatically isolate each new chat in the default workspace into a date-grouped folder (YYYY-MM-DD/session-id).",
   "license": "MIT",
   "author": "HelloWorldGitHub114",
@@ -70,7 +70,8 @@
     "LICENSE"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=20",
+    "dsh": ">=0.2.2-rc.3 <0.4.0-0"
   },
   "publishConfig": {
     "access": "public"

@@ -14,7 +14,7 @@
 [![npm downloads](https://img.shields.io/npm/dt/dsh-codex-default-workspace?style=flat-square&color=18181b&labelColor=27272a)](https://www.npmjs.com/package/dsh-codex-default-workspace)
 [![License: MIT](https://img.shields.io/badge/License-MIT-18181b?style=flat-square&labelColor=27272a)](LICENSE)
 [![Node.js >=20](https://img.shields.io/badge/Node.js-%3E%3D20-18181b?style=flat-square&labelColor=27272a)](https://nodejs.org/)
-[![DSH Plugin](https://img.shields.io/badge/DeepSeek%20Harness-Plugin-18181b?style=flat-square&labelColor=27272a)](https://github.com/deepseek-ai/deepseek-harness)
+[![DSH 0.2.2-rc.3 ~ 0.3.x](https://img.shields.io/badge/DSH-0.2.2--rc.3%20~%200.3.x-18181b?style=flat-square&labelColor=27272a)](https://github.com/deepseek-ai/deepseek-harness)
 
 </div>
 
@@ -32,7 +32,7 @@
 
 - **Automatic Per-Session Folders**: On first working-directory access, each new session in the default workspace creates and enters `<default-workspace>/YYYY-MM-DD/<session-id>/`.
 - **Built-in `work/` & `outputs/` Convention (Enabled by Default, Toggleable)**: Automatically creates `work/` (scratch scripts and intermediate files) and `outputs/` (final deliverables), and adds a brief reminder for both the main session and subagents inside the session tree. Other workspaces are never touched.
-- **100% Native DSH Behavior**: Keeps `session.header.cwd` at the default workspace root (so sidebar grouping stays intact) while emitting a native `working-directory/change` event—file tools, `cd`, shell terminals, relative chat links, and the file tree all sync natively.
+- **100% Native DSH Behavior**: Keeps `session.header.cwd` at the default workspace root (so sidebar grouping stays intact) while emitting a native `workspace-root/change` event—file tools, `cd`, shell terminals, relative chat links, and the file tree all sync natively.
 - **Scoped & Non-Intrusive**: Project workspaces stay untouched; existing multi-turn sessions in the default workspace keep their original cwd; subagents inherit the parent session directory without creating nested folders.
 - **Zero-Bloat Persistence & One-Click Reset**: Never edits host `cordis.patch.yml` (changes apply immediately); creates **no external config file** while using defaults, stores custom settings in `~/.dsh/storages/codex-default-workspace.json`, and supports one-click cleanup.
 
@@ -57,8 +57,13 @@ If none is found, the plugin stays idle and shows a one-time guidance notice.
 
 ### Native Event Design
 
-- Hooks `working-directory/access` for brand-new parent sessions in the default workspace, creates the session folder on disk, and appends a native `working-directory/change` event before delegating to DSH's built-in `WorkingDirectoryService`.
+- Requires DeepSeek Harness `>=0.2.2-rc.3 <0.4.0-0` (for older hosts, use `1.0.0`).
+- Hooks `working-directory/access` for brand-new parent sessions in the default workspace, creates the session folder on disk, and appends a native `workspace-root/change` event before delegating to DSH's built-in `WorkingDirectoryService`. If the host working directory does not move after appending the event, the plugin skips injecting the `work/outputs` hint and logs a warning.
 - After disabling or uninstalling, new sessions use the default workspace root directly while existing sessions retain their folders and files.
+
+### Windows Sandbox Permissions
+
+- When using DSH's `windows-acl` write-restriction sandbox with a custom default workspace directory on Windows, make sure your account has inheritable Full Control (or ownership / `WRITE_DAC`) on the parent folder so DSH can grant sandbox write access to newly created session directories.
 
 </details>
 

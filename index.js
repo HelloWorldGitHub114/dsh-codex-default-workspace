@@ -10,7 +10,7 @@
  *
  * 实现机制（DSH 原生事件 + 最小化持久化）：
  * - working-directory/access（waterfall）：新会话首次运行时在磁盘建立子目录，并追加一条原生
- *   working-directory/change 事件；随后的 ensure()、cd、相对路径解析、侧边栏文件树与系统提示词全部交由 DSH 原生处理。
+ *   workspace-root/change 事件；随后的 ensure()、cd、相对路径解析、侧边栏文件树与系统提示词全部交由 DSH 原生处理。
  * - 默认即零文件：仅当用户修改为非默认设置时才写入 ~/.dsh/storages/codex-default-workspace.json；恢复默认或执行清理命令时自动删除该文件。
  */
 import { existsSync } from 'node:fs'
@@ -109,7 +109,7 @@ export async function apply(ctx, config = {}) {
     if (header.origin === 'subagent' || header.cwd === undefined) return
     const events = agent.session.snapshotEvents()
     const hasSubdirEvent = events.some(
-      e => e.type === 'working-directory/change' && isInsideSessionDir(defaultRoot() ?? header.cwd, e.data?.cwd, id),
+      e => e.type === 'workspace-root/change' && isInsideSessionDir(defaultRoot() ?? header.cwd, e.data?.cwd, id),
     )
     if (hasSubdirEvent) {
       managed.add(id)
@@ -121,7 +121,6 @@ export async function apply(ctx, config = {}) {
     const boundary = ctx.agents.turnBoundaryOf(agent.session)
     if (boundary.lastTurn === 0 && boundary.openTurnStartSeq === null) {
       fresh.add(id)
-      managed.add(id)
     }
   }
 
@@ -154,8 +153,13 @@ export async function apply(ctx, config = {}) {
         ])
       }
       fresh.delete(id)
-      if (same(ctx.workingDirectory.get(agent.session), root)) {
-        agent.session.append('working-directory/change', { cwd: dir })
+      if (!same(ctx.workingDirectory.get(agent.session), root)) return
+      agent.session.append('workspace-root/change', { cwd: dir })
+      if (same(ctx.workingDirectory.get(agent.session), dir)) {
+        managed.add(id)
+      } else if (!warned.has(id)) {
+        warned.add(id)
+        ctx.logger.warn(`codex-default-workspace: 写入 workspace-root/change 后工作目录仍为 ${ctx.workingDirectory.get(agent.session)}，插件未生效，已跳过目录约定注入；请检查 DSH 与插件版本兼容性。`)
       }
     } catch (error) {
       fresh.delete(id)
@@ -174,7 +178,7 @@ export async function apply(ctx, config = {}) {
   })
   for (const agent of ctx.agents.list()) consider(agent)
 
-  // 首次访问工作目录前落盘子目录并写入原生 working-directory/change 事件，随后完全交给原生 ensure/set
+  // 首次访问工作目录前落盘子目录并写入原生 workspace-root/change 事件，随后完全交给原生 ensure/set
   ctx.on('working-directory/access', async (request, next) => {
     const id = String(request.agent.id)
     if (!stopped.has(id) && fresh.has(id)) {
